@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zomato 2</title>
+  <style>
+    :root { --brand:#e23744; --ink:#1f2937; --bg:#f3f4f6; --card:#ffffff; --ok:#15803d; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; background:var(--bg); color:var(--ink); }
+    .topbar { position:sticky; top:0; z-index:10; display:flex; align-items:center; justify-content:space-between; padding:14px 20px; background:var(--brand); color:#fff; }
+    .brand { font-size:1.4rem; font-weight:700; letter-spacing:.3px; }
+    .nav { display:flex; gap:10px; flex-wrap:wrap; }
+    .nav button { border:0; border-radius:999px; padding:8px 14px; cursor:pointer; }
+    .nav .ghost { background:rgba(255,255,255,.18); color:#fff; }
+    .nav .solid { background:#fff; color:var(--brand); font-weight:700; }
+    .hero { min-height:300px; background-image:linear-gradient(120deg, rgba(226,55,68,.8), rgba(16,24,40,.72)), url('https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=1200&q=80'); background-size:cover; background-position:center; color:#fff; display:grid; place-items:center; text-align:center; padding:40px 16px; }
+    .hero h1 { margin:0 0 10px; font-size:clamp(1.9rem,3vw,3rem); }
+    .hero p { margin:0; max-width:760px; line-height:1.6; opacity:.96; }
+    main { max-width:1180px; margin:20px auto; padding:0 16px 30px; display:grid; gap:16px; }
+    .card { background:var(--card); border-radius:14px; box-shadow:0 10px 24px rgba(0,0,0,.08); padding:16px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; }
+    .item { border:1px solid #e5e7eb; border-radius:12px; overflow:hidden; background:#fff; }
+    .item img { width:100%; height:150px; object-fit:cover; display:block; }
+    .item .meta { padding:12px; display:grid; gap:8px; }
+    .item h3 { margin:0; font-size:1.05rem; }
+    .row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .row button { background:var(--brand); color:#fff; border:0; border-radius:10px; padding:8px 12px; cursor:pointer; }
+    .hidden { display:none !important; }
+    .hint { font-size:.94rem; opacity:.85; min-height:1.2rem; }
+    .auth-form { display:grid; gap:10px; max-width:380px; }
+    .auth-form input { padding:10px; border:1px solid #d1d5db; border-radius:10px; }
+    .auth-form button { padding:10px; border:0; border-radius:10px; background:var(--brand); color:#fff; cursor:pointer; font-weight:600; }
+    footer { text-align:center; padding:24px; color:#6b7280; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Zomato 2</div>
+    <nav class="nav">
+      <button class="solid" data-view="home">Home</button>
+      <button class="ghost" data-view="menu">Menu</button>
+      <button class="ghost" data-view="cart">Cart (<span id="cartCount">0</span>)</button>
+      <button class="ghost" data-view="orders">Orders</button>
+      <button class="ghost" data-view="admin">Admin</button>
+      
+          <button data-view="login" class="ghost">Login</button>
+          <button data-view="signup" class="ghost">Signup</button>
+          <button id="logoutBtn" class="ghost hidden">Logout</button>
+    
+    </nav>
+  </header>
+
+  <section class="hero">
+    <div>
+      <h1>Interactive, professional, and ready to demo</h1>
+      <p>Build a food delivery website where users can browse restaurants, view menus, add food items to cart, and place orders. Users should have login authentication and order history. Restaurants should be able to manage their</p>
+    </div>
+  </section>
+
+  <main>
+    <section id="home" class="view card">
+      <h2>Restaurants Near You</h2>
+      <div id="restaurantGrid" class="grid"></div>
+    </section>
+
+    <section id="menu" class="view hidden card">
+      <h2>Selected Restaurant Menu</h2>
+      <div id="menuGrid" class="grid"></div>
+    </section>
+
+    <section id="cart" class="view hidden card">
+      <h2>Your Cart</h2>
+      <div id="cartItems" class="hint">No items yet.</div>
+      <div class="row" style="margin-top:10px;">
+        <strong>Total: $<span id="cartTotal">0.00</span></strong>
+        <button id="checkoutBtn">Checkout</button>
+      </div>
+    </section>
+
+    <section id="orders" class="view hidden card">
+      <h2>Order History</h2>
+      <div id="orderHistory" class="hint">No orders yet.</div>
+    </section>
+
+    <section id="admin" class="view hidden card">
+      <h2>Admin Dashboard</h2>
+      <p class="hint">Manage listings, users, and operations from one place.</p>
+    </section>
+
+    
+      <section id="login" class="view hidden card">
+        <h2>Login</h2>
+        <form id="login-form" data-auth="login" class="auth-form">
+          <input type="email" name="email" placeholder="Email" required />
+          <input type="password" name="password" placeholder="Password" required />
+          <button type="submit">Login</button>
+        </form>
+        <p id="login-message" class="hint"></p>
+      </section>
+
+      <section id="signup" class="view hidden card">
+        <h2>Sign Up</h2>
+        <form id="signup-form" data-auth="signup" class="auth-form">
+          <input type="email" name="email" placeholder="Email" required />
+          <input type="password" name="password" placeholder="Password" required />
+          <button type="submit">Create account</button>
+        </form>
+        <p id="signup-message" class="hint"></p>
+      </section>
+    
+  </main>
+
+  <footer>Built by NovaForge | Type: fullstack</footer>
+
+  <script>
+    const restaurants = [
+      { id:'r1', name:'Grand Indian', cuisine:'Indian', img:'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=1200&q=80', menu:[['Paneer Tikka',8.5],['Butter Chicken',11.2],['Naan Basket',4.0]] },
+      { id:'r2', name:'Pizza Avenue', cuisine:'Italian', img:'https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=1200&q=80', menu:[['Margherita',9.1],['Farmhouse',10.4],['Garlic Bread',3.8]] },
+      { id:'r3', name:'Sushi Spot', cuisine:'Japanese', img:'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1200&q=80', menu:[['California Roll',10.8],['Miso Soup',3.1],['Salmon Nigiri',12.2]] },
+      { id:'r4', name:'Burger Foundry', cuisine:'American', img:'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=1200&q=80', menu:[['Classic Burger',8.9],['Fries',2.9],['Cola',1.8]] }
+    ];
+
+    let selectedRestaurant = null;
+    let cart = [];
+    let orders = [];
+    let currentUser = null;
+    const views = Array.from(document.querySelectorAll('.view'));
+
+    function setView(id) {
+      views.forEach(v => v.classList.toggle('hidden', v.id !== id));
+      if (id === 'home') renderRestaurants();
+      if (id === 'menu') renderMenu();
+      if (id === 'cart') renderCart();
+      if (id === 'orders') renderOrders();
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (ch) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    }
+
+    function renderRestaurants() {
+      const host = document.getElementById('restaurantGrid');
+      host.innerHTML = restaurants.map(r => '<article class="item"><img src="' + r.img + '" alt="' + escapeHtml(r.name) + '"/><div class="meta"><h3>' + escapeHtml(r.name) + '</h3><p class="hint">' + escapeHtml(r.cuisine) + '</p><div class="row"><small>Open now</small><button data-open="' + r.id + '">View Menu</button></div></div></article>').join('');
+      host.querySelectorAll('button[data-open]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedRestaurant = restaurants.find(r => r.id === btn.getAttribute('data-open'));
+          setView('menu');
+        });
+      });
+    }
+
+    function renderMenu() {
+      const host = document.getElementById('menuGrid');
+      if (!selectedRestaurant) {
+        host.innerHTML = '<p class="hint">Select a restaurant from Home first.</p>';
+        return;
+      }
+      host.innerHTML = selectedRestaurant.menu.map(([name, price], idx) => '<article class="item"><div class="meta"><h3>' + escapeHtml(name) + '</h3><p class="hint">$' + price.toFixed(2) + '</p><div class="row"><small>Ready in 20 mins</small><button data-add="' + idx + '">Add</button></div></div></article>').join('');
+      host.querySelectorAll('button[data-add]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const row = selectedRestaurant.menu[Number(btn.getAttribute('data-add'))];
+          const id = selectedRestaurant.id + ':' + row[0];
+          const hit = cart.find(i => i.id === id);
+          if (hit) hit.qty += 1;
+          else cart.push({ id, name: row[0], price: row[1], qty: 1 });
+          updateCartCount();
+        });
+      });
+    }
+
+    function updateCartCount() {
+      const count = cart.reduce((a, b) => a + b.qty, 0);
+      document.getElementById('cartCount').textContent = String(count);
+    }
+
+    function renderCart() {
+      const host = document.getElementById('cartItems');
+      if (!cart.length) {
+        host.textContent = 'No items yet.';
+        document.getElementById('cartTotal').textContent = '0.00';
+        return;
+      }
+      host.innerHTML = cart.map(item => '<div class="row"><span>' + escapeHtml(item.name) + ' x ' + item.qty + '</span><strong>$' + (item.qty * item.price).toFixed(2) + '</strong></div>').join('');
+      const total = cart.reduce((a, b) => a + b.qty * b.price, 0);
+      document.getElementById('cartTotal').textContent = total.toFixed(2);
+    }
+
+    function renderOrders() {
+      const host = document.getElementById('orderHistory');
+      if (!orders.length) {
+        host.textContent = 'No orders yet.';
+        return;
+      }
+      host.innerHTML = orders.map(o => '<div class="card"><strong>' + o.id + '</strong><p class="hint">' + o.date + ' | $' + o.total.toFixed(2) + '</p></div>').join('');
+    }
+
+    async function submitAuth(form, endpoint, msgId) {
+      const email = form.querySelector('input[name="email"]').value.trim();
+      const password = form.querySelector('input[name="password"]').value.trim();
+      const msg = document.getElementById(msgId);
+      msg.textContent = '';
+      if (!email || !password) {
+        msg.textContent = 'Email and password are required.';
+        return;
+      }
+      try {
+        const res = await fetch('http://localhost:5001' + endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+          msg.textContent = data.error || 'Authentication failed.';
+          return;
+        }
+        currentUser = { email };
+        msg.textContent = endpoint.includes('signup') ? 'Signup successful.' : 'Login successful.';
+        syncAuthUI();
+        setView('home');
+      } catch (err) {
+        msg.textContent = 'Backend not reachable. Start backend on port 5001 and try again.';
+      }
+    }
+
+    function syncAuthUI() {
+      const logout = document.getElementById('logoutBtn');
+      if (!logout) return;
+      const loginBtn = document.querySelector('[data-view="login"]');
+      const signupBtn = document.querySelector('[data-view="signup"]');
+      const loggedIn = !!currentUser;
+      if (loginBtn) loginBtn.classList.toggle('hidden', loggedIn);
+      if (signupBtn) signupBtn.classList.toggle('hidden', loggedIn);
+      logout.classList.toggle('hidden', !loggedIn);
+    }
+
+    document.querySelectorAll('nav button[data-view]').forEach(btn => {
+      btn.addEventListener('click', () => setView(btn.getAttribute('data-view')));
+    });
+
+    const checkoutBtn = document.getElementById('checkoutBtn');
+    if (checkoutBtn) {
+      checkoutBtn.addEventListener('click', () => {
+        if (!cart.length) return;
+        if (!currentUser) {
+          alert('Please login first.');
+          setView('login');
+          return;
+        }
+        const total = cart.reduce((a, b) => a + b.qty * b.price, 0);
+        orders.unshift({ id: 'ORD-' + Date.now(), date: new Date().toLocaleString(), total });
+        cart = [];
+        updateCartCount();
+        setView('orders');
+      });
+    }
+
+    const signupForm = document.getElementById('signup-form');
+    if (signupForm) {
+      signupForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        submitAuth(signupForm, '/api/auth/signup', 'signup-message');
+      });
+    }
+
+    const loginForm = document.getElementById('login-form');
+    if (loginForm) {
+      loginForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        submitAuth(loginForm, '/api/auth/login', 'login-message');
+      });
+    }
+
+    const logoutBtn = document.getElementById('logoutBtn');
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', () => {
+        currentUser = null;
+        syncAuthUI();
+        setView('home');
+      });
+    }
+
+    renderRestaurants();
+    updateCartCount();
+    syncAuthUI();
+  </script>
+</body>
+</html>
