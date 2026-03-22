@@ -125,6 +125,8 @@
     let cart = [];
     let orders = [];
     let currentUser = null;
+    let authToken = localStorage.getItem('zomato2_auth_token') || '';
+    const API_BASE = 'http://localhost:5001/api';
     const views = Array.from(document.querySelectorAll('.view'));
 
     function setView(id) {
@@ -192,7 +194,57 @@
         host.textContent = 'No orders yet.';
         return;
       }
-      host.innerHTML = orders.map(o => '<div class="card"><strong>' + o.id + '</strong><p class="hint">' + o.date + ' | $' + o.total.toFixed(2) + '</p></div>').join('');
+      host.innerHTML = orders.map(o => {
+        const total = Number(o.total_amount || o.total || 0);
+        const date = o.order_date || o.date || '';
+        const oid = o.order_id || o.id || '';
+        const items = Array.isArray(o.items) ? o.items : [];
+        const itemText = items.map(it => (it.name || 'item') + ' x ' + (it.qty || it.quantity || 1)).join(', ');
+        return '<div class="card"><strong>Order #' + escapeHtml(String(oid)) + '</strong><p class="hint">' + escapeHtml(String(date)) + ' | $' + total.toFixed(2) + '</p><p class="hint">' + escapeHtml(itemText || 'No items') + '</p></div>';
+      }).join('');
+    }
+
+    function getAuthHeaders() {
+      const h = { 'Content-Type': 'application/json' };
+      if (authToken) h.Authorization = 'Bearer ' + authToken;
+      return h;
+    }
+
+    async function loadOrdersFromServer() {
+      if (!authToken) {
+        orders = [];
+        return;
+      }
+      try {
+        const res = await fetch(API_BASE + '/orders/mine', { headers: getAuthHeaders() });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success && Array.isArray(data.orders)) {
+          orders = data.orders;
+        } else {
+          orders = [];
+        }
+      } catch {
+        orders = [];
+      }
+    }
+
+    async function restoreSession() {
+      if (!authToken) return;
+      try {
+        const res = await fetch(API_BASE + '/auth/me', { headers: getAuthHeaders() });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success && data.user) {
+          currentUser = data.user;
+          await loadOrdersFromServer();
+          syncAuthUI();
+          return;
+        }
+      } catch {}
+      authToken = '';
+      currentUser = null;
+      localStorage.removeItem('zomato2_auth_token');
+      orders = [];
+      syncAuthUI();
     }
 
     async function submitAuth(form, endpoint, msgId) {
@@ -215,7 +267,12 @@
           msg.textContent = data.error || 'Authentication failed.';
           return;
         }
-        currentUser = { email };
+        currentUser = data.user || { email };
+        authToken = data.token || '';
+        if (authToken) {
+          localStorage.setItem('zomato2_auth_token', authToken);
+        }
+        await loadOrdersFromServer();
         msg.textContent = endpoint.includes('signup') ? 'Signup successful.' : 'Login successful.';
         syncAuthUI();
         setView('home');
@@ -241,7 +298,7 @@
 
     const checkoutBtn = document.getElementById('checkoutBtn');
     if (checkoutBtn) {
-      checkoutBtn.addEventListener('click', () => {
+      checkoutBtn.addEventListener('click', async () => {
         if (!cart.length) return;
         if (!currentUser) {
           alert('Please login first.');
@@ -249,7 +306,23 @@
           return;
         }
         const total = cart.reduce((a, b) => a + b.qty * b.price, 0);
-        orders.unshift({ id: 'ORD-' + Date.now(), date: new Date().toLocaleString(), total });
+        const items = cart.map(it => ({ id: it.id, name: it.name, price: it.price, qty: it.qty }));
+        try {
+          const res = await fetch(API_BASE + '/orders', {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({ items, total })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.success) {
+            alert(data.error || 'Could not save order.');
+            return;
+          }
+          await loadOrdersFromServer();
+        } catch (e) {
+          alert('Failed to connect backend while placing order.');
+          return;
+        }
         cart = [];
         updateCartCount();
         setView('orders');
@@ -276,6 +349,9 @@
     if (logoutBtn) {
       logoutBtn.addEventListener('click', () => {
         currentUser = null;
+        authToken = '';
+        localStorage.removeItem('zomato2_auth_token');
+        orders = [];
         syncAuthUI();
         setView('home');
       });
@@ -284,6 +360,7 @@
     renderRestaurants();
     updateCartCount();
     syncAuthUI();
+    restoreSession();
   </script>
 </body>
 </html>

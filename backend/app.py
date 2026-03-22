@@ -2,6 +2,7 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 import sqlite3
 import os
+import json
 from werkzeug.security import generate_password_hash, check_password_hash
 import uuid
 
@@ -18,6 +19,16 @@ def get_db():
         CREATE TABLE IF NOT EXISTS data (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             content TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS orders (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            items_json TEXT NOT NULL,
+            total REAL NOT NULL,
+            status TEXT DEFAULT 'placed',
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     """)
@@ -74,6 +85,13 @@ def _auth_user_payload(row):
         "phone": row[3] or "",
         "role": row[4] or "customer"
     }
+
+def _require_auth_user():
+    token = _extract_auth_token()
+    uid = TOKENS.get(token)
+    if not uid:
+        return None, None
+    return uid, token
 
 def _ensure_user_columns(conn):
     cols = {r[1] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
@@ -190,6 +208,58 @@ def auth_logout():
     if token:
         TOKENS.pop(token, None)
     return jsonify(success=True)
+
+
+@app.route("/api/orders", methods=["POST"])
+def create_order():
+    uid, _ = _require_auth_user()
+    if not uid:
+        return jsonify(success=False, error="Unauthorized"), 401
+
+    data = request.get_json(silent=True) or {}
+    items = data.get("items") or []
+    if not items:
+        return jsonify(success=False, error="Order items required"), 400
+
+    total = float(data.get("total") or 0)
+    if total <= 0:
+        total = sum(float(item.get("price", 0)) * int(item.get("qty", 0)) for item in items)
+    if total <= 0:
+        return jsonify(success=False, error="Invalid order total"), 400
+
+    conn = get_db()
+    conn.execute(
+        "INSERT INTO orders (user_id, items_json, total, status) VALUES (?, ?, ?, ?)",
+        (uid, json.dumps(items), total, "placed")
+    )
+    order_id = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
+    conn.commit()
+    conn.close()
+    return jsonify(success=True, order_id=order_id)
+
+
+@app.route("/api/orders/mine", methods=["GET"])
+def list_my_orders():
+    uid, _ = _require_auth_user()
+    if not uid:
+        return jsonify(success=False, error="Unauthorized"), 401
+
+    conn = get_db()
+    rows = conn.execute(
+        "SELECT id, items_json, total, status, created_at FROM orders WHERE user_id = ? ORDER BY id DESC",
+        (uid,)
+    ).fetchall()
+    conn.close()
+    data = []
+    for row in rows:
+        data.append({
+            "order_id": row[0],
+            "items": json.loads(row[1] or "[]"),
+            "total_amount": float(row[2]),
+            "status": row[3] or "placed",
+            "order_date": row[4],
+        })
+    return jsonify(success=True, orders=data)
 
 
 
